@@ -70,3 +70,4 @@
 * Remove temp files when `output()` finishes instead of when the PHP process ends [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
 * Fix README and index.php examples that passed a file path to `input()` with `new Encrypt(true)` [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
 * Require pear/ole ^1.0.1 [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+* PHP 8.6 support: add PHP 8.6 to the testing matrix [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
