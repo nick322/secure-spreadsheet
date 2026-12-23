@@ -44,7 +44,11 @@ $test->input('Book1.xlsx')
 
 Memory-only input and output (no file interaction)
 
+With `new Encrypt(true)`, `input()` takes the file **contents**, not a path.
+
 ```php
+$binaryData = file_get_contents('Book1.xlsx');
+
 $test = new Encrypt($nofile = true);
 $output = $test->input($binaryData)
     ->password('111')
@@ -55,7 +59,7 @@ Memory output with a temporary folder
 
 ```php
 $test = new Encrypt(true);
-$out = $test->input('Book1.xlsx')
+$out = $test->input($binaryData)
     ->setTempPathFolder(__DIR__ . DIRECTORY_SEPARATOR . 'tmp')
     ->password('111')
     ->output();
