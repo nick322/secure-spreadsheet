@@ -10,15 +10,21 @@ $test->input('Book1.xlsx')
     ->password('111')
     ->output('bb2.xlsx');
 
-// output file with nofile
+// memory input and memory output: with nofile, input() takes the file contents
 $test = new Encrypt(true);
-$out = $test->input('Book1.xlsx')
+$out = $test->input(file_get_contents('Book1.xlsx'))
     ->password('111')
     ->output();
 
-// output file with nofile and set temp path folder
+// file input and memory output
 $test = new Encrypt(true);
-$out = $test->input('Book1.xlsx')
+$out = $test->inputFile('Book1.xlsx')
+    ->password('111')
+    ->output();
+
+// file input and memory output, with set temp path folder
+$test = new Encrypt(true);
+$out = $test->inputFile('Book1.xlsx')
     ->setTempPathFolder(__DIR__.DIRECTORY_SEPARATOR.'tmp')
     ->password('111')
     ->output();

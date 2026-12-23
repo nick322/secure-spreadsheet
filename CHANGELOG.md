@@ -47,3 +47,28 @@
 ## 1.0.15 (2025-02-17)
 
 * cleanup composer.json from redundant data; fix dependencies by @gggeek in [#30](https://github.com/nick322/secure-spreadsheet/pull/30)
+
+## 1.0.16 (2025-07-17)
+
+* Improve code organization and PHP 7.3 compatibility
+
+## 1.0.17 (2025-11-25)
+
+* Add PHP 8.5 to the testing matrix [#33](https://github.com/nick322/secure-spreadsheet/pull/33)
+
+## 1.0.18 (2026-01-23)
+
+* Fix tempnam error [#34](https://github.com/nick322/secure-spreadsheet/issues/34)
+
+## 1.0.19 (2026-01-26)
+
+* Set the temp dir for OLE_PPS_File [#34](https://github.com/nick322/secure-spreadsheet/issues/34)
+
+## 1.0.20 (2026-12-23)
+
+* Add `inputFile()` to read from a file path and get the result in memory with `new Encrypt(true)` [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+* Remove temp files when `output()` finishes instead of when the PHP process ends [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+* Fix README and index.php examples that passed a file path to `input()` with `new Encrypt(true)` [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+* Require pear/ole ^1.0.1 [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+* Declare ext-mbstring in composer.json (symfony/polyfill-mbstring also satisfies it) [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+* PHP 8.6 support: add PHP 8.6 to the testing matrix [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
