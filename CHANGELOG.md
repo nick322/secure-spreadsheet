@@ -72,3 +72,8 @@
 * Require pear/ole ^1.0.1 [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
 * Declare ext-mbstring in composer.json (symfony/polyfill-mbstring also satisfies it) [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
 * PHP 8.6 support: add PHP 8.6 to the testing matrix [#39](https://github.com/nick322/secure-spreadsheet/pull/39)
+
+## 1.0.21 (2026-12-23)
+
+* Halve peak memory in file mode (about 2× the file size → about 1×) and halve temp disk use: the encrypted package is streamed into one temp file instead of being read back into memory [#40](https://github.com/nick322/secure-spreadsheet/pull/40)
+* Tests now decrypt the output and compare it with the original bytes [#40](https://github.com/nick322/secure-spreadsheet/pull/40)
