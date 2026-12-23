@@ -77,3 +77,7 @@
 
 * Halve peak memory in file mode (about 2× the file size → about 1×) and halve temp disk use: the encrypted package is streamed into one temp file instead of being read back into memory [#40](https://github.com/nick322/secure-spreadsheet/pull/40)
 * Tests now decrypt the output and compare it with the original bytes [#40](https://github.com/nick322/secure-spreadsheet/pull/40)
+
+## 1.0.22 (2026-12-23)
+
+* Encrypt large files about 7× faster (100 MB: 18 s → 2.5 s): the encryption loop works on strings instead of arrays of byte values [#41](https://github.com/nick322/secure-spreadsheet/pull/41)
