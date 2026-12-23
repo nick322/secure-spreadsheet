@@ -34,7 +34,7 @@ class Encrypt
         if ($this->noFile) {
             $this->data = function () use ($data) {
                 for ($i = 0; $i < strlen($data) / 4096; $i++) {
-                    yield unpack('C*', substr($data, $i * 4096, 4096));
+                    yield substr($data, $i * 4096, 4096);
                 }
             };
 
@@ -58,7 +58,7 @@ class Encrypt
                 throw new Exception('file not found');
             }
             while (! feof($fp)) {
-                yield unpack('C*', fread($fp, 4096));
+                yield (string) fread($fp, 4096);
             }
             fclose($fp);
         };
@@ -135,10 +135,22 @@ class Encrypt
                 $OLE2->setTempDir($this->tmpPathFolder);
             }
             $OLE2->init();
-            $filesize = filesize($encryptedPackage['tmpFile']);
-            for ($i = 0; $i < ($filesize / 4096); $i++) {
-                $unpackEncryptedPackage = unpack('C*', file_get_contents($encryptedPackage['tmpFile'], false, null, $i * 4096, 4096));
-                $OLE2->append(pack('C*', ...$unpackEncryptedPackage));
+            $package = fopen($encryptedPackage['tmpFile'], 'rb');
+            if (! $package) {
+                throw new RuntimeException('Failed to open temp file for reading');
+            }
+            try {
+                while (! feof($package)) {
+                    $buffer = fread($package, 1048576);
+                    if ($buffer === false) {
+                        throw new RuntimeException('Failed to read temp file');
+                    }
+                    if ($buffer !== '') {
+                        $OLE2->append($buffer);
+                    }
+                }
+            } finally {
+                fclose($package);
             }
 
             $root = new OLE_PPS_Root(1000000000, 1000000000, [$OLE, $OLE2]);

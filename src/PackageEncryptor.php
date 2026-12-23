@@ -37,18 +37,32 @@ class PackageEncryptor
                 try {
                     self::write($out, str_repeat("\0", EncryptionConfig::PACKAGE_OFFSET));
 
-                    foreach ($in as $i => $inputChunk) {
-                        $inputCount += count($inputChunk);
-                        $remainder = count($inputChunk) % $blockSize;
-                        if ($remainder != 0) {
-                            $inputChunk = array_pad($inputChunk, count($inputChunk) + (16 - $remainder), 0);
+                    // Work on strings: the salt and key arrive as byte arrays
+                    // for backwards compatibility and are packed once.
+                    $saltBytes = pack('C*', ...$saltValue);
+                    $keyBytes = pack('C*', ...$key);
+                    $segment = 0;
+
+                    foreach ($in as $inputChunk) {
+                        // Chunks used to be arrays of byte values; still accepted.
+                        if (is_array($inputChunk)) {
+                            $inputChunk = pack('C*', ...$inputChunk);
                         }
 
-                        $iv = CryptoHelper::createIV($hashAlgorithm, $saltValue, $blockSize, $i);
-                        $outputChunk = CryptoHelper::crypt(true, $cipherAlgorithm, $cipherChaining, $key, $iv, $inputChunk);
+                        $length = strlen($inputChunk);
+                        if ($length === 0) {
+                            continue;
+                        }
 
-                        self::write($out, pack('C*', ...$outputChunk));
-                        unset($inputChunk, $outputChunk, $iv);
+                        $inputCount += $length;
+                        $remainder = $length % $blockSize;
+                        if ($remainder != 0) {
+                            $inputChunk .= str_repeat("\0", $blockSize - $remainder);
+                        }
+
+                        $iv = CryptoHelper::createIVBytes($hashAlgorithm, $saltBytes, $blockSize, $segment++);
+
+                        self::write($out, CryptoHelper::encryptBytes($cipherAlgorithm, $cipherChaining, $keyBytes, $iv, $inputChunk));
                     }
 
                     rewind($out);

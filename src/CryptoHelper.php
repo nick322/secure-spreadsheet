@@ -30,6 +30,42 @@ class CryptoHelper
         return [];
     }
 
+    /**
+     * AES-CBC encrypt raw bytes without padding. Same result as crypt(), but
+     * on strings: converting every byte to a PHP integer and back is what made
+     * large files slow.
+     */
+    public static function encryptBytes(string $cipherAlgorithm, string $cipherChaining, string $key, string $iv, string $input): string
+    {
+        if ($cipherChaining !== 'ChainingModeCBC') {
+            throw new Exception("Unknown cipher chaining: $cipherChaining");
+        }
+
+        $ciphertext = openssl_encrypt(
+            $input,
+            strtolower($cipherAlgorithm).'-'.(strlen($key) * 8).'-cbc',
+            $key,
+            OPENSSL_NO_PADDING,
+            $iv
+        );
+
+        if ($ciphertext === false) {
+            throw new Exception('Encryption failed: '.openssl_error_string());
+        }
+
+        return $ciphertext;
+    }
+
+    /**
+     * String version of createIV() for a numeric block key (the segment index).
+     */
+    public static function createIVBytes(string $hashAlgorithm, string $saltValue, int $blockSize, int $blockKey): string
+    {
+        $iv = hash(strtolower($hashAlgorithm), $saltValue.pack('V', $blockKey), true);
+
+        return substr(str_pad($iv, $blockSize, "\x36"), 0, $blockSize);
+    }
+
     public static function hash(string $algorithm, array ...$buffers)
     {
         $algorithm = strtolower($algorithm);
