@@ -74,58 +74,70 @@ class Encrypt
             $this->tmpPathFolder
         );
 
-        $encryptionInfo['dataIntegrity'] = $this->createDataIntegrity($encryptionInfo, $packageKey, $encryptedPackage['tmpFile']);
+        // Remove the temp files as soon as the output is written instead of
+        // waiting for the PHP process to end, so long-running workers do not
+        // pile up encrypted copies on disk.
+        $outputTmp = null;
 
-        $key = CryptoHelper::convertPasswordToKey(
-            $this->password,
-            $encryptionInfo['key']['hashAlgorithm'],
-            $encryptionInfo['key']['saltValue'],
-            $encryptionInfo['key']['spinCount'],
-            $encryptionInfo['key']['keyBits'],
-            EncryptionConfig::BLOCK_KEYS['key']
-        );
+        try {
+            $encryptionInfo['dataIntegrity'] = $this->createDataIntegrity($encryptionInfo, $packageKey, $encryptedPackage['tmpFile']);
 
-        $encryptionInfo['key']['encryptedKeyValue'] = CryptoHelper::crypt(
-            true,
-            $encryptionInfo['key']['cipherAlgorithm'],
-            $encryptionInfo['key']['cipherChaining'],
-            $key,
-            $encryptionInfo['key']['saltValue'],
-            $packageKey
-        );
+            $key = CryptoHelper::convertPasswordToKey(
+                $this->password,
+                $encryptionInfo['key']['hashAlgorithm'],
+                $encryptionInfo['key']['saltValue'],
+                $encryptionInfo['key']['spinCount'],
+                $encryptionInfo['key']['keyBits'],
+                EncryptionConfig::BLOCK_KEYS['key']
+            );
 
-        $this->addVerifierHash($encryptionInfo);
+            $encryptionInfo['key']['encryptedKeyValue'] = CryptoHelper::crypt(
+                true,
+                $encryptionInfo['key']['cipherAlgorithm'],
+                $encryptionInfo['key']['cipherChaining'],
+                $key,
+                $encryptionInfo['key']['saltValue'],
+                $packageKey
+            );
 
-        $encryptionInfoBuffer = EncryptionInfoBuilder::build($encryptionInfo);
+            $this->addVerifierHash($encryptionInfo);
 
-        $OLE = new OLE_PPS_File(OLE::Asc2Ucs('EncryptionInfo'));
-        if ($this->tmpPathFolder) {
-            $OLE->setTempDir($this->tmpPathFolder);
+            $encryptionInfoBuffer = EncryptionInfoBuilder::build($encryptionInfo);
+
+            $OLE = new OLE_PPS_File(OLE::Asc2Ucs('EncryptionInfo'));
+            if ($this->tmpPathFolder) {
+                $OLE->setTempDir($this->tmpPathFolder);
+            }
+            $OLE->init();
+            $OLE->append(pack('C*', ...$encryptionInfoBuffer));
+
+            $OLE2 = new OLE_PPS_File(OLE::Asc2Ucs('EncryptedPackage'));
+            if ($this->tmpPathFolder) {
+                $OLE2->setTempDir($this->tmpPathFolder);
+            }
+            $OLE2->init();
+            $filesize = filesize($encryptedPackage['tmpFile']);
+            for ($i = 0; $i < ($filesize / 4096); $i++) {
+                $unpackEncryptedPackage = unpack('C*', file_get_contents($encryptedPackage['tmpFile'], false, null, $i * 4096, 4096));
+                $OLE2->append(pack('C*', ...$unpackEncryptedPackage));
+            }
+
+            $root = new OLE_PPS_Root(1000000000, 1000000000, [$OLE, $OLE2]);
+
+            if ($this->noFile) {
+                $outputTmp = new TempFileManager($this->tmpPathFolder);
+                $filePath = $outputTmp->path('NOFILE');
+            }
+
+            $root->save($filePath);
+
+            return file_get_contents($filePath);
+        } finally {
+            $encryptedPackage['tempFileManager']->cleanup();
+            if ($outputTmp) {
+                $outputTmp->cleanup();
+            }
         }
-        $OLE->init();
-        $OLE->append(pack('C*', ...$encryptionInfoBuffer));
-
-        $OLE2 = new OLE_PPS_File(OLE::Asc2Ucs('EncryptedPackage'));
-        if ($this->tmpPathFolder) {
-            $OLE2->setTempDir($this->tmpPathFolder);
-        }
-        $OLE2->init();
-        $filesize = filesize($encryptedPackage['tmpFile']);
-        for ($i = 0; $i < ($filesize / 4096); $i++) {
-            $unpackEncryptedPackage = unpack('C*', file_get_contents($encryptedPackage['tmpFile'], false, null, $i * 4096, 4096));
-            $OLE2->append(pack('C*', ...$unpackEncryptedPackage));
-        }
-
-        $root = new OLE_PPS_Root(1000000000, 1000000000, [$OLE, $OLE2]);
-
-        if ($this->noFile) {
-            $tmp = new TempFileManager($this->tmpPathFolder);
-            $filePath = $tmp->path('NOFILE');
-        }
-
-        $root->save($filePath);
-
-        return file_get_contents($filePath);
     }
 
     private function createDataIntegrity(array $encryptionInfo, array $packageKey, string $tmpFile)

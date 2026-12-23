@@ -6,19 +6,33 @@ use RuntimeException;
 
 class TempFileManager
 {
+    /**
+     * Job directories that still have to be removed, keyed by path.
+     *
+     * @var array<string, true>
+     */
+    private static $pendingJobDirs = [];
+
+    private static $shutdownRegistered = false;
+
     private $baseDir;
 
     private $jobDir;
-
-    private $cleaned = false;
 
     public function __construct(?string $preferredDir = null)
     {
         $this->baseDir = $this->resolveBaseDir($preferredDir);
         $this->jobDir = $this->createJobDir();
 
-        // request shutdown function to cleanup temp files
-        register_shutdown_function([$this, 'cleanup']);
+        self::$pendingJobDirs[$this->jobDir] = true;
+
+        // Safety net only: callers are expected to call cleanup() as soon as
+        // they are done. One shared handler is registered instead of one per
+        // instance, so long-running processes do not keep every instance alive.
+        if (! self::$shutdownRegistered) {
+            register_shutdown_function([self::class, 'cleanupAll']);
+            self::$shutdownRegistered = true;
+        }
     }
 
     private function resolveBaseDir(?string $preferredDir): string
@@ -67,16 +81,32 @@ class TempFileManager
 
     public function cleanup(): void
     {
-        if ($this->cleaned || ! is_dir($this->jobDir)) {
+        self::removeJobDir($this->jobDir);
+    }
+
+    /**
+     * Remove every job directory that was not cleaned up explicitly.
+     */
+    public static function cleanupAll(): void
+    {
+        foreach (array_keys(self::$pendingJobDirs) as $jobDir) {
+            self::removeJobDir($jobDir);
+        }
+    }
+
+    private static function removeJobDir(string $jobDir): void
+    {
+        unset(self::$pendingJobDirs[$jobDir]);
+
+        if (! is_dir($jobDir)) {
             return;
         }
 
-        $files = glob($this->jobDir.DIRECTORY_SEPARATOR.'*') ?: [];
+        $files = glob($jobDir.DIRECTORY_SEPARATOR.'*') ?: [];
         foreach ($files as $file) {
             @unlink($file);
         }
 
-        @rmdir($this->jobDir);
-        $this->cleaned = true;
+        @rmdir($jobDir);
     }
 }
