@@ -30,6 +30,20 @@ class EncryptorTest extends TestCase
         $this->assertEquals(12288, strlen($str));
     }
 
+    public function test_file_input_with_memory_output()
+    {
+        $fromPath = (new Encrypt(true))->inputFile('Book1.xlsx')->password('111')->output();
+
+        // Same size as encrypting the contents: the file was read, not the path string.
+        $this->assertEquals(12288, strlen($fromPath));
+    }
+
+    public function test_input_file_with_file_output()
+    {
+        (new Encrypt)->inputFile('Book1.xlsx')->password('111')->output('bb.xlsx');
+        $this->assertFileExists('bb.xlsx');
+    }
+
     public function test_temp_files_are_removed_after_file_output()
     {
         $tmp = $this->tempFolder();

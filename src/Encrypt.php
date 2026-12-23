@@ -23,6 +23,12 @@ class Encrypt
         $this->noFile = $nofile;
     }
 
+    /**
+     * Set the spreadsheet to encrypt.
+     *
+     * With `new Encrypt()` this is a file path. With `new Encrypt(true)` this
+     * is the file contents; use inputFile() to pass a path in that mode.
+     */
     public function input(string $data)
     {
         if ($this->noFile) {
@@ -31,18 +37,31 @@ class Encrypt
                     yield unpack('C*', substr($data, $i * 4096, 4096));
                 }
             };
-        } else {
-            $this->data = function () use ($data) {
-                $fp = fopen($data, 'rb');
-                if (! $fp) {
-                    throw new Exception('file not found');
-                }
-                while (! feof($fp)) {
-                    yield unpack('C*', fread($fp, 4096));
-                }
-                fclose($fp);
-            };
+
+            return $this;
         }
+
+        return $this->inputFile($data);
+    }
+
+    /**
+     * Read the spreadsheet from a file path, whatever the output mode is.
+     *
+     * Use it with `new Encrypt(true)` to read from a file and get the
+     * encrypted result back from output() as a string.
+     */
+    public function inputFile(string $path)
+    {
+        $this->data = function () use ($path) {
+            $fp = fopen($path, 'rb');
+            if (! $fp) {
+                throw new Exception('file not found');
+            }
+            while (! feof($fp)) {
+                yield unpack('C*', fread($fp, 4096));
+            }
+            fclose($fp);
+        };
 
         return $this;
     }
